@@ -69,6 +69,10 @@ function updateTargetMapping(id, changes = {}) {
         }
     });
 
+    if (Object.hasOwn(changes, 'sourceId')) {
+        mapping.sourceResolutionPending = false;
+    }
+
     notify();
 
     return mapping;
