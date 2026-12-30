@@ -29,7 +29,6 @@ export async function handleWebviewMessage(
 
             case 'getConfigFiles': {
                 const files = await getConfigFiles();
-
                 await webview.postMessage({
                     command: 'configFilesLoaded',
                     files
@@ -41,27 +40,13 @@ export async function handleWebviewMessage(
                 await loadSourceCatalog(webview);
                 break;
 
-            case 'previewConfig':
-                if (!message.config) break;
-
-                const document = await vscode.workspace.openTextDocument({
-                    language: 'json',
-                    content: JSON.stringify(message.config, null, 4)
-                });
-
-                await vscode.window.showTextDocument(document, {
-                    preview: true,
-                    viewColumn: vscode.ViewColumn.Beside
-                });
-                break;
-
             case 'saveConfig':
                 if (!message.config) {
-                    vscode.window.showWarningMessage('Không có cấu hình để lưu.');
+                    await vscode.window.showWarningMessage('Không có cấu hình để lưu.');
                     break;
                 }
                 if (!currentConfigPath) {
-                    vscode.window.showWarningMessage(
+                    await vscode.window.showWarningMessage(
                         'Hãy chọn một file trong Job Configs trước khi dùng Save. Dùng Export JSON để lưu thành file mới.'
                     );
                     break;
@@ -71,17 +56,14 @@ export async function handleWebviewMessage(
 
             case 'exportConfig':
                 if (!message.config) {
-                    vscode.window.showWarningMessage(
-                        'Không có cấu hình để xuất.'
-                    );
+                    await vscode.window.showWarningMessage('Không có cấu hình để xuất.');
                     break;
                 }
-
-                await exportConfigFile(message.config);
+                await exportConfigFile(message.config, currentConfigPath);
                 break;
         }
     } catch (error) {
-        vscode.window.showErrorMessage(
+        await vscode.window.showErrorMessage(
             `AWS Glue Config Studio: ${String(error)}`
         );
     }
