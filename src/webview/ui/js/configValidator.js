@@ -105,22 +105,9 @@ export function validateJobConfig(config) {
             return;
         }
 
-        // Pivot là mapping đặc biệt, không yêu cầu target_column.
-        if (mapping.type === 'pivot') {
-            for (const field of [
-                'group_columns',
-                'pivot_column',
-                'value_column',
-                'pivot_columns',
-                'agg_func'
-            ]) {
-                if (!isText(mapping[field])) {
-                    addError(`${label}: Thiếu ${field}.`);
-                }
-            }
-
-            return;
-        }
+        // Pivot fields are intentionally editable and optional in the Studio.
+        // Add stricter validation later if the execution contract requires it.
+        if (mapping.type === 'pivot') return;
 
         const hasSource = isText(mapping.source_column);
         const hasExpression = isText(mapping.expr);
