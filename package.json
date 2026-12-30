@@ -34,30 +34,25 @@
     "configuration": {
       "title": "AWS Glue Config Studio",
       "properties": {
-        "awsGlueConfigStudio.projectPath": {
-          "type": "string",
-          "default": "",
-          "description": "Đường dẫn repository awsglue-data-processing"
-        },
         "awsGlueConfigStudio.ddlCatalogPath": {
           "type": "string",
-          "default": "",
-          "description": "Đường dẫn ddl_eod_full.csv; để trống sẽ tìm tại projectPath"
+          "default": "G:\\\\vpbank\\\\GlueETL\\\\ddl_eod_full.csv",
+          "description": "File DDL CSV mô tả bảng và cột Source"
         },
         "awsGlueConfigStudio.configFolder": {
           "type": "string",
-          "default": "build/job-config",
-          "description": "Thư mục chứa Job Config JSON"
-        },
-        "awsGlueConfigStudio.distPath": {
-          "type": "string",
-          "default": "",
-          "description": "Đường dẫn repository chứa mã xử lý đích"
+          "default": "G:\\\\vpbank\\\\GlueETL\\\\awsglue-reconciles\\\\build\\\\job-config",
+          "description": "Thư mục lưu và đọc Job Config JSON cuối cùng"
         },
         "awsGlueConfigStudio.parameterFolder": {
           "type": "string",
-          "default": "build/job-etl-parameter",
-          "description": "Thư mục chứa ETL Parameter JSON"
+          "default": "G:\\\\vpbank\\\\GlueETL\\\\awsglue-reconciles\\\\build\\\\job-etl-parameter",
+          "description": "Thư mục lưu và đọc ETL Parameter JSON"
+        },
+        "awsGlueConfigStudio.sourceTableConfigFolder": {
+          "type": "string",
+          "default": "G:\\\\vpbank\\\\GlueETL\\\\awsglue-data-processing\\\\build\\\\job-config-source-table",
+          "description": "Thư mục chứa cấu hình khai báo Source Table và các cột"
         }
       }
     },
