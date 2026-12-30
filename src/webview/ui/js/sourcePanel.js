@@ -33,6 +33,24 @@ function getCatalogTable(source) {
     );
 }
 
+function getReferencedSourceColumns(sourceId, source) {
+    const names = [
+        ...state.mappings
+            .filter(mapping => mapping.sourceId === sourceId)
+            .map(mapping => mapping.sourceColumn),
+        ...state.targetMappings
+            .filter(mapping => mapping.sourceId === sourceId)
+            .map(mapping => mapping.source_column),
+        ...(source?.sourceMappings || []).map(mapping =>
+            mapping.sourceColumn || mapping.source_column
+        )
+    ];
+
+    return new Set(names.filter(name =>
+        typeof name === 'string' && name.trim()
+    ));
+}
+
 function renderCatalogOptions(source) {
     const selected = getCatalogTable(source);
 
@@ -221,13 +239,16 @@ function bindSourceEvents(container) {
                 const table = sourceCatalog[Number(index)];
                 if (!table) return;
 
-                // Xóa mapping của bảng cũ trước khi thay bảng.
-                removeSourceMappings(source.id);
+                // Keep existing requirements and mappings when changing tables.
+                // References missing from the new DDL remain visible as unresolved columns.
+                const required = new Set(source.requiredColumn || []);
+                const referenced = getReferencedSourceColumns(source.id, source);
 
                 // source_type belongs to the job config, not the DDL catalog.
                 source.sourceName = table.sourceName;
                 source.sourceSchema = table.schemaName;
                 source.sourceTable = table.tableName;
+                source.requiredColumn = [...new Set([...required, ...referenced])];
 
                 source.columns = (table.columns || []).map(column => ({
                     name: typeof column === 'string'
@@ -251,16 +272,28 @@ function bindSourceEvents(container) {
                     numericScale: typeof column === 'string'
                         ? null
                         : column.numericScale ?? null,
-                    selected: false
+                    selected: source.requiredColumn.includes(
+                        typeof column === 'string' ? column : column.name
+                    )
                 }));
 
-                source.requiredColumn = [];
-                source.sourceMappings = [];
+                const knownColumns = new Set(
+                    source.columns.map(column => column.name)
+                );
 
-                source.raw = {
-                    ...source.raw,
-                    mappings: []
-                };
+                source.requiredColumn.forEach(name => {
+                    if (knownColumns.has(name)) return;
+                    source.columns.push({
+                        name,
+                        dataType: '',
+                        ordinalPosition: source.columns.length + 1,
+                        nullable: undefined,
+                        characterMaximumLength: null,
+                        numericPrecision: null,
+                        numericScale: null,
+                        selected: true
+                    });
+                });
 
                 state.selection.sourceId = source.id;
                 state.selection.sourceColumn = null;
@@ -286,20 +319,26 @@ function bindSourceEvents(container) {
                             source.requiredColumn.push(columnName);
                         }
                     } else {
+                        const referenced = getReferencedSourceColumns(
+                            source.id,
+                            source
+                        );
+
+                        // A mapped column is implicitly required by the mapping.
+                        // Keep it selected until the mapping itself is removed.
+                        if (referenced.has(columnName)) {
+                            checkbox.checked = true;
+                            alert(
+                                `Column "${columnName}" is used by a mapping. ` +
+                                'Remove or change that mapping before unselecting the column.'
+                            );
+                            return;
+                        }
+
                         source.requiredColumn =
                             source.requiredColumn.filter(
                                 name => name !== columnName
                             );
-
-                        // Bỏ mapping nếu cột không còn được chọn.
-                        const mapping = state.mappings.filter(item =>
-                            item.sourceId === source.id &&
-                            item.sourceColumn === columnName
-                        );
-
-                        mapping.forEach(item => {
-                            removeSourceMapping(item.id);
-                        });
                     }
 
                     source.columns.forEach(column => {
@@ -438,22 +477,19 @@ export function setSourceCatalog(tables = []) {
         if (!table) return;
 
         const required = new Set(source.requiredColumn || []);
-        const mapped = new Set([
-            ...state.mappings
-                .filter(mapping => mapping.sourceId === source.id)
-                .map(mapping => mapping.sourceColumn),
-            ...state.targetMappings
-                .filter(mapping => mapping.sourceId === source.id)
-                .map(mapping => mapping.source_column)
-        ].filter(Boolean));
+        const mapped = getReferencedSourceColumns(source.id, source);
+        const selected = new Set([...required, ...mapped]);
+
+        // Any mapped column must also be extracted from the source.
+        source.requiredColumn = [...selected];
 
         const columns = (table.columns || []).map(column => ({
             ...column,
-            selected: required.has(column.name)
+            selected: selected.has(column.name)
         }));
         const known = new Set(columns.map(column => column.name));
 
-        [...required, ...mapped].forEach(name => {
+        selected.forEach(name => {
             if (!known.has(name)) {
                 columns.push({
                     name,
@@ -463,7 +499,7 @@ export function setSourceCatalog(tables = []) {
                     characterMaximumLength: null,
                     numericPrecision: null,
                     numericScale: null,
-                    selected: required.has(name)
+                    selected: selected.has(name)
                 });
             }
         });
