@@ -183,13 +183,20 @@ function renderSource(source, index) {
                         ${renderCatalogOptions(source)}
                     </select>
 
-                    <label>Alias</label>
+                    <label>Source Type</label>
+                    <input class="source-type" value="${escapeHtml(source.sourceType || '')}" placeholder="e.g. s3, jdbc">
 
-                    <input
-                        class="source-alias"
-                        value="${escapeHtml(source.alias || '')}"
-                        placeholder="Alias"
-                    >
+                    <label>Source Name</label>
+                    <input class="source-name" value="${escapeHtml(source.sourceName || '')}" placeholder="Source name">
+
+                    <label>Schema Name</label>
+                    <input class="source-schema" value="${escapeHtml(source.sourceSchema || '')}" placeholder="Schema / database">
+
+                    <label>Table Name</label>
+                    <input class="source-table-name" value="${escapeHtml(source.sourceTable || '')}" placeholder="Table name">
+
+                    <label>Alias</label>
+                    <input class="source-alias" value="${escapeHtml(source.alias || '')}" placeholder="Alias">
 
                     <div class="source-column-header">
                         <strong>Columns</strong>
@@ -297,6 +304,23 @@ function bindSourceEvents(container) {
                 notify();
                 renderSources();
             });
+
+        const manualFields = {
+            '.source-type': 'sourceType',
+            '.source-name': 'sourceName',
+            '.source-schema': 'sourceSchema',
+            '.source-table-name': 'sourceTable'
+        };
+        Object.entries(manualFields).forEach(([selector, key]) => {
+            element.querySelector(selector)?.addEventListener('change', event => {
+                source[key] = event.target.value.trim();
+                if (key === 'sourceTable' || key === 'sourceName' || key === 'sourceSchema') {
+                    source.catalogTableFound = Boolean(getCatalogTable(source));
+                }
+                notify();
+                renderSources();
+            });
+        });
 
         element.querySelector('.source-alias')
             ?.addEventListener('change', event => {
