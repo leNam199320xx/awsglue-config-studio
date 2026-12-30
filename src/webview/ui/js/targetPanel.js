@@ -50,6 +50,22 @@ function bindColumns(container) {
         const column = state.target.columns.find(item => item.id === id);
         if (!column) return;
 
+        const selectColumn = () => {
+            state.selection.targetColumnId = column.id;
+            state.selection.sourceId = null;
+            state.selection.sourceColumn = null;
+            window.dispatchEvent(new Event('selectionChanged'));
+        };
+        element.addEventListener('click', event => {
+            if (event.target.closest('button')) return;
+            selectColumn();
+        });
+        element.addEventListener('keydown', event => {
+            if (event.target !== element || !['Enter', ' '].includes(event.key)) return;
+            event.preventDefault();
+            selectColumn();
+        });
+
         const required = element.querySelector('.target-required');
         const nameInput = element.querySelector('.target-column-name');
         const typeInput = element.querySelector('.target-column-type');
