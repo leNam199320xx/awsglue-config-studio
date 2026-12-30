@@ -1,4 +1,4 @@
-import { renderSources, setSourceCatalog } from './sourcePanel.js';
+import { renderSources, setSourceCatalog, refreshSourceCatalog } from './sourcePanel.js';
 import { renderLogic } from './logicPanel.js';
 import { renderTarget } from './targetPanel.js';
 import { buildJobConfig } from './jsonExporter.js';
@@ -47,7 +47,10 @@ function bindToolbar() {
 function bindEvents() {
     window.addEventListener('selectionChanged', renderLogic);
     window.addEventListener('sourcesChanged', render);
-    window.addEventListener('configChanged', render);
+    window.addEventListener('configChanged', () => {
+        refreshSourceCatalog();
+        render();
+    });
     window.addEventListener('mappingsChanged', render);
     window.addEventListener('targetChanged', render);
 
