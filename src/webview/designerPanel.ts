@@ -7,11 +7,15 @@ import { getProjectBundle } from '../services/projectCatalog';
 
 let currentPanel: vscode.WebviewPanel | undefined;
 let pendingConfigPath: string | undefined;
+let panelReady = false;
 
 export function openDesigner(context: vscode.ExtensionContext, configPath?: string): void {
     if (currentPanel) {
         currentPanel.reveal(vscode.ViewColumn.One);
-        if (configPath) void loadConfigIntoPanel(currentPanel, configPath);
+        if (configPath) {
+            if (panelReady) void loadConfigIntoPanel(currentPanel, configPath);
+            else pendingConfigPath = configPath;
+        }
         return;
     }
 
@@ -29,20 +33,25 @@ export function openDesigner(context: vscode.ExtensionContext, configPath?: stri
     );
 
     currentPanel = panel;
+    panelReady = false;
     panel.webview.html = getWebviewHtml(panel.webview, uiRoot);
 
     panel.webview.onDidReceiveMessage(async message => {
         await handleWebviewMessage(panel.webview, message);
-        if (message.command === 'ready' && pendingConfigPath) {
-            const selectedPath = pendingConfigPath;
-            pendingConfigPath = undefined;
-            await loadConfigIntoPanel(panel, selectedPath);
+        if (message.command === 'ready') {
+            panelReady = true;
+            if (pendingConfigPath) {
+                const selectedPath = pendingConfigPath;
+                pendingConfigPath = undefined;
+                await loadConfigIntoPanel(panel, selectedPath);
+            }
         }
     }, undefined, context.subscriptions);
 
     panel.onDidDispose(() => {
         currentPanel = undefined;
         pendingConfigPath = undefined;
+        panelReady = false;
     }, undefined, context.subscriptions);
 }
 
