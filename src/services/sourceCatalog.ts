@@ -7,11 +7,12 @@ export interface ConfigFileInfo {
     filePath: string;
     productCode: string;
 }
+
 export async function getParameterFiles(): Promise<ConfigFileInfo[]> {
     const { parameterPath } = getProjectPaths();
 
     if (!parameterPath) {
-        throw new Error('Chưa cấu hình projectPath.');
+        throw new Error('Chưa cấu hình awsGlueConfigStudio.parameterFolder.');
     }
 
     const entries = await fs.readdir(parameterPath, {
@@ -30,12 +31,13 @@ export async function getParameterFiles(): Promise<ConfigFileInfo[]> {
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
 }
+
 export async function getConfigFiles(): Promise<ConfigFileInfo[]> {
     const { configPath } = getProjectPaths();
 
     if (!configPath) {
         throw new Error(
-            'Hãy cấu hình awsGlueConfigStudio.projectPath trong Settings.'
+            'Hãy cấu hình awsGlueConfigStudio.configFolder trong Settings.'
         );
     }
 
