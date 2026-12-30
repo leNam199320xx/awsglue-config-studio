@@ -3,22 +3,20 @@ import * as fs from 'fs';
 import { randomBytes } from 'crypto';
 
 import { handleWebviewMessage } from './messageHandler';
+import { getProjectBundle } from '../services/projectCatalog';
 
 let currentPanel: vscode.WebviewPanel | undefined;
+let pendingConfigPath: string | undefined;
 
-export function openDesigner(context: vscode.ExtensionContext): void {
+export function openDesigner(context: vscode.ExtensionContext, configPath?: string): void {
     if (currentPanel) {
         currentPanel.reveal(vscode.ViewColumn.One);
+        if (configPath) void loadConfigIntoPanel(currentPanel, configPath);
         return;
     }
 
-    const uiRoot = vscode.Uri.joinPath(
-        context.extensionUri,
-        'src',
-        'webview',
-        'ui'
-    );
-
+    pendingConfigPath = configPath;
+    const uiRoot = vscode.Uri.joinPath(context.extensionUri, 'src', 'webview', 'ui');
     const panel = vscode.window.createWebviewPanel(
         'awsGlueConfigDesigner',
         'AWS Glue Config Studio',
@@ -33,32 +31,36 @@ export function openDesigner(context: vscode.ExtensionContext): void {
     currentPanel = panel;
     panel.webview.html = getWebviewHtml(panel.webview, uiRoot);
 
-    panel.webview.onDidReceiveMessage(
-        async message => {
-            await handleWebviewMessage(panel.webview, message);
-        },
-        undefined,
-        context.subscriptions
-    );
+    panel.webview.onDidReceiveMessage(async message => {
+        await handleWebviewMessage(panel.webview, message);
+        if (message.command === 'ready' && pendingConfigPath) {
+            const selectedPath = pendingConfigPath;
+            pendingConfigPath = undefined;
+            await loadConfigIntoPanel(panel, selectedPath);
+        }
+    }, undefined, context.subscriptions);
 
     panel.onDidDispose(() => {
         currentPanel = undefined;
+        pendingConfigPath = undefined;
     }, undefined, context.subscriptions);
 }
 
-function getWebviewHtml(
-    webview: vscode.Webview,
-    uiRoot: vscode.Uri
-): string {
-    const htmlPath = vscode.Uri.joinPath(uiRoot, 'index.html');
-    const cssUri = webview.asWebviewUri(
-        vscode.Uri.joinPath(uiRoot, 'css', 'style.css')
-    );
-    const appUri = webview.asWebviewUri(
-        vscode.Uri.joinPath(uiRoot, 'js', 'app.js')
-    );
-    const nonce = randomBytes(16).toString('hex');
+async function loadConfigIntoPanel(panel: vscode.WebviewPanel, configPath: string): Promise<void> {
+    try {
+        const bundle = await getProjectBundle(configPath);
+        await panel.webview.postMessage({ command: 'loadProject', bundle });
+        vscode.window.showInformationMessage(`Đã nạp ${bundle.configName}`);
+    } catch (error) {
+        vscode.window.showErrorMessage(`Không thể nạp Config: ${String(error)}`);
+    }
+}
 
+function getWebviewHtml(webview: vscode.Webview, uiRoot: vscode.Uri): string {
+    const htmlPath = vscode.Uri.joinPath(uiRoot, 'index.html');
+    const cssUri = webview.asWebviewUri(vscode.Uri.joinPath(uiRoot, 'css', 'style.css'));
+    const appUri = webview.asWebviewUri(vscode.Uri.joinPath(uiRoot, 'js', 'app.js'));
+    const nonce = randomBytes(16).toString('hex');
     const csp = [
         "default-src 'none'",
         `style-src ${webview.cspSource}`,
@@ -67,9 +69,7 @@ function getWebviewHtml(
         `font-src ${webview.cspSource} data:`
     ].join('; ');
 
-    const template = fs.readFileSync(htmlPath.fsPath, 'utf8');
-
-    return template
+    return fs.readFileSync(htmlPath.fsPath, 'utf8')
         .replaceAll('{{CSP}}', csp)
         .replaceAll('{{NONCE}}', nonce)
         .replaceAll('{{CSS_URI}}', cssUri.toString())
