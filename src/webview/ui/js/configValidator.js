@@ -14,8 +14,23 @@ export function validateEditorState(editorState = state) {
         Array.isArray(source?.columns) &&
         source.columns.some(column => column.name === columnName);
 
-    // Source mappings are tied to a Source and must remain valid after
-    // changing its table or loading a different DDL catalog.
+    // The DDL catalog is authoritative only after it has loaded.
+    // A missing table must not be treated as valid merely because JSON
+    // contains column names from an older configuration.
+    sources.forEach((source, index) => {
+        if (
+            source.catalogLoaded &&
+            source.sourceTable &&
+            source.catalogTableFound === false
+        ) {
+            errors.push(
+                `Source ${index + 1}: Bảng "${source.sourceTable}" không tồn tại trong DDL Catalog (database/schema/table).`
+            );
+        }
+    });
+
+    // Source mappings must resolve to a real column when catalog metadata
+    // is available for the referenced Source.
     (editorState.mappings || []).forEach((mapping, index) => {
         const label = `Source Mapping ${index + 1}`;
         const sourceColumn = String(mapping.sourceColumn || '').trim();
@@ -27,6 +42,10 @@ export function validateEditorState(editorState = state) {
             errors.push(`${label}: Source được tham chiếu không còn tồn tại.`);
             return;
         }
+
+        if (!source.catalogLoaded || !source.catalogTableFound) return;
+
+        if (!source.catalogLoaded || !source.catalogTableFound) return;
 
         if (!hasSourceColumn(source, sourceColumn)) {
             errors.push(
