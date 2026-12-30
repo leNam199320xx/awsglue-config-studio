@@ -248,6 +248,7 @@ function bindSourceEvents(container) {
                 state.targetMappings.forEach(mapping => {
                     if (mapping.sourceId === source.id) {
                         mapping.sourceId = '';
+                        mapping.sourceResolutionPending = false;
                     }
                 });
 
@@ -484,6 +485,24 @@ export function refreshSourceCatalog() {
             table,
             [...selected]
         );
+    });
+
+    // Resolve only mappings that were ambiguous or unknown during initial
+    // normalization; never reattach a mapping explicitly detached by deletion.
+    state.targetMappings.forEach(mapping => {
+        if (!mapping.sourceResolutionPending || !mapping.source_column) return;
+
+        const matches = state.sources.filter(source =>
+            source.catalogTableFound &&
+            source.columns.some(column =>
+                column.name === mapping.source_column && !column.catalogMissing
+            )
+        );
+
+        if (matches.length === 1) {
+            mapping.sourceId = matches[0].id;
+            mapping.sourceResolutionPending = false;
+        }
     });
 
     renderSources();
