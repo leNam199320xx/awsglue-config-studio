@@ -480,3 +480,74 @@ label {
         border-bottom: 1px solid var(--border);
     }
 }
+
+
+/* JSON preview */
+.json-preview {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.58);
+}
+.json-preview.hidden {
+    display: none;
+}
+.json-preview-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 1100px);
+    height: min(92%, 850px);
+    min-height: 240px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--vscode-editor-background);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.json-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+}
+.json-preview-header > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.json-preview-header strong {
+    font-size: 13px;
+}
+#jsonPreviewInfo {
+    color: var(--muted);
+    font-size: 11px;
+}
+.json-preview-actions {
+    display: flex;
+    gap: 6px;
+}
+.json-preview-code {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 16px;
+    overflow: auto;
+    color: var(--vscode-editor-foreground);
+    background: var(--vscode-editor-background);
+    font-family: var(--vscode-editor-font-family, Consolas, monospace);
+    font-size: var(--vscode-editor-font-size, 12px);
+    line-height: 1.55;
+    tab-size: 4;
+    white-space: pre;
+}
+.json-key { color: var(--vscode-symbolIcon-propertyForeground, #9cdcfe); }
+.json-string { color: var(--vscode-debugTokenExpression-string, #ce9178); }
+.json-number { color: var(--vscode-debugTokenExpression-number, #b5cea8); }
+.json-boolean { color: var(--vscode-debugTokenExpression-boolean, #569cd6); }
+.json-null { color: var(--vscode-descriptionForeground, #808080); }
