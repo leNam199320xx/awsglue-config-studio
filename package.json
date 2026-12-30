@@ -44,11 +44,6 @@
           "default": "G:\\\\vpbank\\\\GlueETL\\\\awsglue-reconciles\\\\build\\\\job-config",
           "description": "Thư mục lưu và đọc Job Config JSON cuối cùng"
         },
-        "awsGlueConfigStudio.parameterFolder": {
-          "type": "string",
-          "default": "G:\\\\vpbank\\\\GlueETL\\\\awsglue-reconciles\\\\build\\\\job-etl-parameter",
-          "description": "Thư mục lưu và đọc ETL Parameter JSON"
-        },
         "awsGlueConfigStudio.sourceTableConfigFolder": {
           "type": "string",
           "default": "G:\\\\vpbank\\\\GlueETL\\\\awsglue-data-processing\\\\build\\\\job-config-source-table",
