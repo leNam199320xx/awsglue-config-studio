@@ -2,7 +2,8 @@ import { renderSources, setSourceCatalog } from './sourcePanel.js';
 import { renderLogic } from './logicPanel.js';
 import { renderTarget } from './targetPanel.js';
 import { buildJobConfig } from './jsonExporter.js';
-import { validateJobConfig } from './configValidator.js';
+import { validateJobConfig, validateEditorState } from './configValidator.js';
+import { state } from './state.js';
 
 import './events.js';
 
