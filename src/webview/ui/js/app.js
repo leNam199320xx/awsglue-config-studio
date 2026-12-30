@@ -36,6 +36,9 @@ function bindToolbar() {
     document.getElementById('btnLoad')?.addEventListener('click', () => {
         vscode.postMessage({ command: 'loadConfig' });
     });
+    document.getElementById('btnSave')?.addEventListener('click', () => {
+        sendConfig('saveConfig');
+    });
     document.getElementById('btnPreview')?.addEventListener('click', () => {
         sendConfig('previewConfig');
     });
