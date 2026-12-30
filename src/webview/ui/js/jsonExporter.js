@@ -8,7 +8,7 @@ function cleanObject(value) {
     const result = { ...value };
     [
         'id', 'raw', 'sourceId', 'targetColumnId', 'sourceColumn',
-        'targetColumn', 'targetDataType', 'sourceType', 'sourceName',
+        'targetColumn', 'targetDataType', 'sourceResolutionPending', 'sourceType', 'sourceName',
         'sourceSchema', 'sourceTable', 'requiredColumn', 'columns',
         'sourceMappings'
     ].forEach(key => delete result[key]);
