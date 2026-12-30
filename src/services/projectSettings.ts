@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 
 export interface ProjectPaths {
     configPath: string;
-    parameterPath: string;
     ddlCatalogPath: string;
     sourceTableConfigPath: string;
 }
@@ -14,10 +13,6 @@ export function getProjectPaths(): ProjectPaths {
         configPath: config.get<string>(
             'configFolder',
             'G:\\vpbank\\GlueETL\\awsglue-reconciles\\build\\job-config'
-        ).trim(),
-        parameterPath: config.get<string>(
-            'parameterFolder',
-            'G:\\vpbank\\GlueETL\\awsglue-reconciles\\build\\job-etl-parameter'
         ).trim(),
         ddlCatalogPath: config.get<string>(
             'ddlCatalogPath',
