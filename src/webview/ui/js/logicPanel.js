@@ -121,6 +121,7 @@ function renderTargetColumn(column) {
 
 function bindSourceTable(source) {
     const fields = {
+        logicSourceTable: 'sourceTable',
         logicAlias: 'alias',
         logicJoinCondition: 'joinCondition',
         logicFilterPredicate: 'filterPredicate',

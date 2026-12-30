@@ -103,7 +103,22 @@ function normalizeTargetMappings(target) {
     (Array.isArray(target.raw.mappings) ? target.raw.mappings : []).forEach(raw => {
         if (!raw.target_column) return;
         const column = state.target.columns.find(item => item.name === raw.target_column);
-        const sourceMatches = state.sources.filter(item => item.requiredColumn.includes(raw.source_column));
+        let sourceMatches = state.sources.filter(item =>
+            item.columns.some(sourceColumn => sourceColumn.name === raw.source_column)
+        );
+
+        // A single-source job is unambiguous even when the column is not
+        // included in required_column or source-level mappings.
+        if (!sourceMatches.length && state.sources.length === 1 && raw.source_column) {
+            const onlySource = state.sources[0];
+            onlySource.columns.push({
+                name: raw.source_column,
+                dataType: '',
+                selected: onlySource.requiredColumn.includes(raw.source_column)
+            });
+            sourceMatches = [onlySource];
+        }
+
         const source = sourceMatches.length === 1 ? sourceMatches[0] : undefined;
         state.targetMappings.push({
             id: crypto.randomUUID(),
