@@ -432,6 +432,45 @@ function updateSourceCount() {
 export function setSourceCatalog(tables = []) {
     sourceCatalog = Array.isArray(tables) ? tables : [];
 
+    // Hydrate loaded Sources from the complete DDL catalog.
+    state.sources.forEach(source => {
+        const table = getCatalogTable(source);
+        if (!table) return;
+
+        const required = new Set(source.requiredColumn || []);
+        const mapped = new Set([
+            ...state.mappings
+                .filter(mapping => mapping.sourceId === source.id)
+                .map(mapping => mapping.sourceColumn),
+            ...state.targetMappings
+                .filter(mapping => mapping.sourceId === source.id)
+                .map(mapping => mapping.source_column)
+        ].filter(Boolean));
+
+        const columns = (table.columns || []).map(column => ({
+            ...column,
+            selected: required.has(column.name)
+        }));
+        const known = new Set(columns.map(column => column.name));
+
+        [...required, ...mapped].forEach(name => {
+            if (!known.has(name)) {
+                columns.push({
+                    name,
+                    dataType: '',
+                    ordinalPosition: columns.length + 1,
+                    nullable: undefined,
+                    characterMaximumLength: null,
+                    numericPrecision: null,
+                    numericScale: null,
+                    selected: required.has(name)
+                });
+            }
+        });
+
+        source.columns = columns;
+    });
+
     renderSources();
 }
 
