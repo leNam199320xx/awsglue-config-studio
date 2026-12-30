@@ -34,3 +34,14 @@ export async function exportConfigFile(
         );
     }
 }
+
+export async function saveConfigFile(
+    config: JobConfig,
+    filePath: string
+): Promise<void> {
+    const content = JSON.stringify(config, null, 4);
+    await fs.writeFile(filePath, content, 'utf8');
+    vscode.window.showInformationMessage(
+        `Đã lưu cấu hình: ${filePath}`
+    );
+}
