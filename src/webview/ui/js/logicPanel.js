@@ -84,7 +84,9 @@ function renderSourceColumn(source, column) {
 
 function renderTargetColumn(column) {
     const mapping = getTargetMapping(column.name);
-    const sourceOptions = state.sources.flatMap(source => source.columns.map(sourceColumn => {
+    const sourceOptions = state.sources.flatMap(source => source.columns
+        .filter(sourceColumn => !sourceColumn.catalogMissing)
+        .map(sourceColumn => {
         const value = `${source.id}|${encodeURIComponent(sourceColumn.name)}`;
         return `<option value="${escapeHtml(value)}" ${mapping?.sourceId === source.id &&
             mapping?.source_column === sourceColumn.name ? 'selected' : ''}>
