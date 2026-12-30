@@ -214,9 +214,14 @@ function bindSourceEvents(container) {
                     item => item.id !== source.id
                 );
 
-                state.targetMappings = state.targetMappings.filter(
-                    mapping => mapping.sourceId !== source.id
-                );
+                // Keep Target Mappings when their Source is deleted.
+                // Clearing ownership makes the mapping unresolved, so validation
+                // blocks Preview/Export until the user reassigns or removes it.
+                state.targetMappings.forEach(mapping => {
+                    if (mapping.sourceId === source.id) {
+                        mapping.sourceId = '';
+                    }
+                });
 
                 if (state.selection.sourceId === source.id) {
                     state.selection = {
