@@ -282,24 +282,6 @@ function bindSourceEvents(container) {
                     )
                 }));
 
-                const knownColumns = new Set(
-                    source.columns.map(column => column.name)
-                );
-
-                source.requiredColumn.forEach(name => {
-                    if (knownColumns.has(name)) return;
-                    source.columns.push({
-                        name,
-                        dataType: '',
-                        ordinalPosition: source.columns.length + 1,
-                        nullable: undefined,
-                        characterMaximumLength: null,
-                        numericPrecision: null,
-                        numericScale: null,
-                        selected: true
-                    });
-                });
-
                 state.selection.sourceId = source.id;
                 state.selection.sourceColumn = null;
 
@@ -492,23 +474,6 @@ export function setSourceCatalog(tables = []) {
             ...column,
             selected: selected.has(column.name)
         }));
-        const known = new Set(columns.map(column => column.name));
-
-        selected.forEach(name => {
-            if (!known.has(name)) {
-                columns.push({
-                    name,
-                    dataType: '',
-                    ordinalPosition: columns.length + 1,
-                    nullable: undefined,
-                    characterMaximumLength: null,
-                    numericPrecision: null,
-                    numericScale: null,
-                    selected: selected.has(name)
-                });
-            }
-        });
-
         source.columns = columns;
     });
 
