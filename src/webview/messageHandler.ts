@@ -7,7 +7,7 @@ import { loadProject } from '../commands/loadProject';
 import { loadSourceCatalog } from '../commands/loadSourceCatalog';
 import { loadDistCatalog } from '../commands/loadDistCatalog';
 import { getConfigFiles } from '../services/sourceCatalog';
-import { exportConfigFile } from '../commands/exportConfig';
+import { exportConfigFile, saveConfigFile } from '../commands/exportConfig';
 
 interface WebviewMessage {
     command: string;
@@ -16,7 +16,8 @@ interface WebviewMessage {
 
 export async function handleWebviewMessage(
     webview: vscode.Webview,
-    message: WebviewMessage
+    message: WebviewMessage,
+    currentConfigPath?: string
 ): Promise<void> {
     try {
         switch (message.command) {
@@ -59,6 +60,20 @@ export async function handleWebviewMessage(
                     preview: true,
                     viewColumn: vscode.ViewColumn.Beside
                 });
+                break;
+
+            case 'saveConfig':
+                if (!message.config) {
+                    vscode.window.showWarningMessage('Không có cấu hình để lưu.');
+                    break;
+                }
+                if (!currentConfigPath) {
+                    vscode.window.showWarningMessage(
+                        'Hãy chọn một file trong Job Configs trước khi dùng Save. Dùng Export JSON để lưu thành file mới.'
+                    );
+                    break;
+                }
+                await saveConfigFile(message.config, currentConfigPath);
                 break;
 
             case 'exportConfig':
