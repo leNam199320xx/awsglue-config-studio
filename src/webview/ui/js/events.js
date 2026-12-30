@@ -146,7 +146,9 @@ function syncJobFields() {
         productCode: state.job.productCode,
         businessType: state.job.businessType,
         executionOrder: state.job.executionOrder,
-        jobActive: state.job.active
+        jobActive: state.job.active,
+        jobDescription: state.job.description,
+        expectedRecords: state.job.expectedRecords
     };
     Object.entries(fields).forEach(([id, value]) => {
         const element = document.getElementById(id);
@@ -161,14 +163,18 @@ function bindJobFields() {
         jobName: 'jobName',
         productCode: 'productCode',
         businessType: 'businessType',
-        executionOrder: 'executionOrder'
+        executionOrder: 'executionOrder',
+        jobDescription: 'description',
+        expectedRecords: 'expectedRecords'
     };
     Object.entries(bindings).forEach(([id, key]) => {
         const element = document.getElementById(id);
         if (!element || element.dataset.bound) return;
         element.dataset.bound = 'true';
         element.addEventListener('change', () => {
-            state.job[key] = key === 'executionOrder' ? Number(element.value) || 1 : element.value;
+            state.job[key] = ['executionOrder', 'expectedRecords'].includes(key)
+                ? (element.value === '' ? '' : Number(element.value))
+                : element.value;
             dispatch('jobChanged');
         });
     });
