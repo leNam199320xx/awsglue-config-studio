@@ -103,7 +103,8 @@ function normalizeTargetMappings(target) {
     (Array.isArray(target.raw.mappings) ? target.raw.mappings : []).forEach(raw => {
         if (!raw.target_column) return;
         const column = state.target.columns.find(item => item.name === raw.target_column);
-        const source = state.sources.find(item => item.requiredColumn.includes(raw.source_column));
+        const sourceMatches = state.sources.filter(item => item.requiredColumn.includes(raw.source_column));
+        const source = sourceMatches.length === 1 ? sourceMatches[0] : undefined;
         state.targetMappings.push({
             id: crypto.randomUUID(),
             sourceId: source?.id || '',
