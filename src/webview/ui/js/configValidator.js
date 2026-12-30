@@ -45,8 +45,6 @@ export function validateEditorState(editorState = state) {
 
         if (!source.catalogLoaded || !source.catalogTableFound) return;
 
-        if (!source.catalogLoaded || !source.catalogTableFound) return;
-
         if (!hasSourceColumn(source, sourceColumn)) {
             errors.push(
                 `${label}: Cột "${sourceColumn}" không tồn tại trong DDL của Source "${source.alias || source.sourceTable || 'không tên'}".`
@@ -75,6 +73,8 @@ export function validateEditorState(editorState = state) {
             errors.push(`${label}: Source được tham chiếu không còn tồn tại.`);
             return;
         }
+
+        if (!source.catalogLoaded || !source.catalogTableFound) return;
 
         if (!hasSourceColumn(source, sourceColumn)) {
             errors.push(
