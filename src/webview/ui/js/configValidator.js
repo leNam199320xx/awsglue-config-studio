@@ -7,6 +7,34 @@ export function validateEditorState(editorState = state) {
         ? editorState.sources
         : [];
 
+    const findSource = sourceId =>
+        sources.find(source => source.id === sourceId);
+
+    const hasSourceColumn = (source, columnName) =>
+        Array.isArray(source?.columns) &&
+        source.columns.some(column => column.name === columnName);
+
+    // Source mappings are tied to a Source and must remain valid after
+    // changing its table or loading a different DDL catalog.
+    (editorState.mappings || []).forEach((mapping, index) => {
+        const label = `Source Mapping ${index + 1}`;
+        const sourceColumn = String(mapping.sourceColumn || '').trim();
+
+        if (!sourceColumn) return;
+
+        const source = findSource(mapping.sourceId);
+        if (!source) {
+            errors.push(`${label}: Source được tham chiếu không còn tồn tại.`);
+            return;
+        }
+
+        if (!hasSourceColumn(source, sourceColumn)) {
+            errors.push(
+                `${label}: Cột "${sourceColumn}" không tồn tại trong DDL của Source "${source.alias || source.sourceTable || 'không tên'}".`
+            );
+        }
+    });
+
     (editorState.targetMappings || []).forEach((mapping, index) => {
         const label = `Target Mapping ${index + 1}`;
         const sourceColumn = String(mapping.source_column || '').trim();
@@ -18,27 +46,20 @@ export function validateEditorState(editorState = state) {
 
         if (!mapping.sourceId) {
             errors.push(
-                `${label}: Chưa xác định Source cho cột "${sourceColumn}". ` +
-                'Hãy chọn Target Column, mở Logic và chọn đúng Source Column.'
+                `${label}: Chưa xác định Source cho cột "${sourceColumn}". Hãy chọn đúng Source Column.`
             );
             return;
         }
 
-        const source = sources.find(item => item.id === mapping.sourceId);
+        const source = findSource(mapping.sourceId);
         if (!source) {
-            errors.push(
-                `${label}: Source được tham chiếu không còn tồn tại.`
-            );
+            errors.push(`${label}: Source được tham chiếu không còn tồn tại.`);
             return;
         }
 
-        const exists = (source.columns || []).some(column =>
-            column.name === sourceColumn
-        );
-
-        if (!exists) {
+        if (!hasSourceColumn(source, sourceColumn)) {
             errors.push(
-                `${label}: Cột "${sourceColumn}" không tồn tại trong Source "${source.alias || source.sourceTable || 'không tên'}".`
+                `${label}: Cột "${sourceColumn}" không tồn tại trong DDL của Source "${source.alias || source.sourceTable || 'không tên'}".`
             );
         }
     });
