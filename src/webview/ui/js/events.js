@@ -111,6 +111,7 @@ function normalizeTargetMappings(target) {
         state.targetMappings.push({
             id: crypto.randomUUID(),
             sourceId: source?.id || '',
+            sourceResolutionPending: sourceMatches.length !== 1,
             source_column: raw.source_column || '',
             expr: raw.expr || '',
             literal: hasOwn(raw, 'literal') ? raw.literal : undefined,
