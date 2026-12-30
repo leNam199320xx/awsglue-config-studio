@@ -4,15 +4,26 @@
   "description": "Visual editor for AWS Glue ETL job configuration",
   "version": "0.0.1",
   "publisher": "local",
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Other"],
-  "activationEvents": ["onCommand:awsGlueConfigStudio.openDesigner"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:awsGlueConfigStudio.openDesigner",
+    "onView:awsGlueConfigStudio.configFiles"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
         "command": "awsGlueConfigStudio.openDesigner",
         "title": "AWS Glue: Open Config Studio"
+      },
+      {
+        "command": "awsGlueConfigStudio.refreshConfigFiles",
+        "title": "AWS Glue: Refresh Config List"
       }
     ],
     "configuration": {
@@ -44,6 +55,23 @@
           "description": "Thư mục chứa ETL Parameter JSON"
         }
       }
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "awsGlueConfigStudio.configFiles",
+          "name": "Job Configs"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "awsGlueConfigStudio.refreshConfigFiles",
+          "when": "view == awsGlueConfigStudio.configFiles",
+          "group": "navigation"
+        }
+      ]
     }
   },
   "scripts": {
