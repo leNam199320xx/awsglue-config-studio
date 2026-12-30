@@ -28,6 +28,30 @@ function renderField(label, id, value, multiline = false) {
         : `<input id="${id}" value="${escapeHtml(value)}">`}</label>`;
 }
 
+function renderPivotMappings(source) {
+    const pivots = (source.sourceMappings || []).filter(mapping => mapping.type === 'pivot');
+    const fields = [
+        ['group_columns', 'Group Columns'],
+        ['pivot_column', 'Pivot Column'],
+        ['value_column', 'Value Column'],
+        ['pivot_columns', 'Pivot Columns'],
+        ['agg_func', 'Aggregate Function']
+    ];
+
+    return `
+        <div class="logic-section">
+            <h3>Pivot Mappings</h3>
+            ${pivots.length ? pivots.map((mapping, index) => `
+                <div class="pivot-mapping" data-pivot-id="${escapeHtml(mapping.id || '')}">
+                    <strong>Pivot ${index + 1}</strong>
+                    ${fields.map(([key, label]) => renderField(label, `pivot-${index}-${key}`, mapping[key] ?? '')).join('')}
+                    <button type="button" class="btnDeletePivot" data-pivot-index="${index}">Delete Pivot</button>
+                </div>
+            `).join('') : renderEmpty('No pivot mappings.')}
+            <button type="button" id="btnAddPivot">+ Add Pivot Mapping</button>
+        </div>`;
+}
+
 function renderSourceTable(source) {
     return `
         <div class="logic-section">
@@ -45,7 +69,8 @@ function renderSourceTable(source) {
             ${renderField('Join Condition', 'logicJoinCondition', source.joinCondition, true)}
             ${renderField('Filter Predicate', 'logicFilterPredicate', source.filterPredicate, true)}
             ${renderField('Push Down Predicate', 'logicPushDownPredicate', source.pushDownPredicate, true)}
-        </div>`;
+        </div>
+        ${renderPivotMappings(source)}`;
 }
 
 function renderSourceColumn(source, column) {
@@ -138,6 +163,49 @@ function bindSourceTable(source) {
     $('#logicJoinType')?.addEventListener('change', event => {
         source.joinType = event.target.value;
         notify('sourcesChanged');
+    });
+
+    $('#btnAddPivot')?.addEventListener('click', () => {
+        if (!Array.isArray(source.sourceMappings)) source.sourceMappings = [];
+        source.sourceMappings.push({
+            id: crypto.randomUUID(),
+            type: 'pivot',
+            group_columns: '',
+            pivot_column: '',
+            value_column: '',
+            pivot_columns: '',
+            agg_func: '',
+            raw: {}
+        });
+        notify();
+        renderLogic();
+    });
+
+    containerPivotFields(source);
+}
+
+function containerPivotFields(source) {
+    const pivots = (source.sourceMappings || []).filter(mapping => mapping.type === 'pivot');
+    pivots.forEach((mapping, index) => {
+        const fields = ['group_columns', 'pivot_column', 'value_column', 'pivot_columns', 'agg_func'];
+        fields.forEach(key => {
+            const input = document.getElementById(`pivot-${index}-${key}`);
+            input?.addEventListener('change', () => {
+                mapping[key] = input.value;
+                notify();
+            });
+        });
+    });
+
+    document.querySelectorAll('.btnDeletePivot').forEach(button => {
+        button.addEventListener('click', () => {
+            const index = Number(button.dataset.pivotIndex);
+            const pivot = pivots[index];
+            if (!pivot) return;
+            source.sourceMappings = source.sourceMappings.filter(item => item !== pivot);
+            notify();
+            renderLogic();
+        });
     });
 }
 
