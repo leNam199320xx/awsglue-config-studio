@@ -107,16 +107,22 @@ function normalizeTargetMappings(target) {
             item.columns.some(sourceColumn => sourceColumn.name === raw.source_column)
         );
 
-        // A single-source job is unambiguous even when the column is not
-        // included in required_column or source-level mappings.
-        if (!sourceMatches.length && state.sources.length === 1 && raw.source_column) {
-            const onlySource = state.sources[0];
-            onlySource.columns.push({
-                name: raw.source_column,
-                dataType: '',
-                selected: onlySource.requiredColumn.includes(raw.source_column)
+        // If the column is not present in any Source metadata, expose it
+        // under every Source so the user can explicitly choose the owner.
+        // Never infer a Source when multiple candidates are possible.
+        if (!sourceMatches.length && raw.source_column) {
+            state.sources.forEach(item => {
+                if (!item.columns.some(column => column.name === raw.source_column)) {
+                    item.columns.push({
+                        name: raw.source_column,
+                        dataType: '',
+                        selected: item.requiredColumn.includes(raw.source_column)
+                    });
+                }
             });
-            sourceMatches = [onlySource];
+            sourceMatches = state.sources.filter(item =>
+                item.columns.some(sourceColumn => sourceColumn.name === raw.source_column)
+            );
         }
 
         const source = sourceMatches.length === 1 ? sourceMatches[0] : undefined;
