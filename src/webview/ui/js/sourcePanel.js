@@ -27,11 +27,29 @@ function createId() {
 }
 
 function getCatalogTable(source) {
-    return sourceCatalog.find(item =>
-        item.sourceName === source.sourceName &&
-        item.schemaName === source.sourceSchema &&
-        item.tableName === source.sourceTable
+    const normalize = value => String(value ?? '').trim().toLowerCase();
+    const tableName = normalize(source.sourceTable);
+
+    if (!tableName) return undefined;
+
+    // Database/schema names may differ between the source job config and
+    // the synchronized DDL catalog. Table name is the primary lookup key.
+    const matches = sourceCatalog.filter(item =>
+        normalize(item.tableName) === tableName
     );
+
+    if (matches.length <= 1) return matches[0];
+
+    // If the catalog contains the same table name more than once, use the
+    // old metadata fields only as a disambiguation hint, never as a requirement.
+    const exactMetadataMatch = matches.filter(item =>
+        normalize(item.sourceName) === normalize(source.sourceName) &&
+        normalize(item.schemaName) === normalize(source.sourceSchema)
+    );
+
+    return exactMetadataMatch.length === 1
+        ? exactMetadataMatch[0]
+        : undefined;
 }
 
 function getReferencedSourceColumns(sourceId, source) {
