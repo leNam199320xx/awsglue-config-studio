@@ -10,6 +10,8 @@ import { exportConfigFile, saveConfigFile } from '../commands/exportConfig';
 interface WebviewMessage {
     command: string;
     config?: JobConfig;
+    level?: 'info' | 'warning' | 'error';
+    message?: string;
 }
 
 export async function handleWebviewMessage(
@@ -19,6 +21,15 @@ export async function handleWebviewMessage(
 ): Promise<void> {
     try {
         switch (message.command) {
+            case 'notify':
+                if (message.level === 'warning') {
+                    await vscode.window.showWarningMessage(message.message || '');
+                } else if (message.level === 'error') {
+                    await vscode.window.showErrorMessage(message.message || '');
+                } else {
+                    await vscode.window.showInformationMessage(message.message || '');
+                }
+                break;
             case 'ready':
                 await loadSourceCatalog(webview);
                 break;
