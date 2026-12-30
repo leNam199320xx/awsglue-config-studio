@@ -1,5 +1,4 @@
 import * as fs from 'fs/promises';
-import * as path from 'path';
 import { getProjectPaths } from './projectSettings';
 
 export interface SourceColumnInfo {
@@ -120,35 +119,20 @@ function parseDdlCsv(content: string): SourceTableInfo[] {
 }
 
 export async function getSourceCatalog(): Promise<SourceTableInfo[]> {
-    const { projectPath, configPath, ddlCatalogPath } = getProjectPaths();
+    const { ddlCatalogPath } = getProjectPaths();
 
-    if (!projectPath) {
-        throw new Error('Chưa cấu hình awsGlueConfigStudio.projectPath.');
-    }
-
-    const candidates = [
-        ddlCatalogPath,
-        path.join(projectPath, 'ddl_eod_full.csv'),
-        path.join(configPath, 'ddl_eod_full.csv')
-    ].filter(Boolean);
-
-    let csvPath = '';
-    for (const candidate of [...new Set(candidates)]) {
-        try {
-            await fs.access(candidate);
-            csvPath = candidate;
-            break;
-        } catch {
-            // Thử vị trí tiếp theo.
-        }
-    }
-
-    if (!csvPath) {
+    if (!ddlCatalogPath) {
         throw new Error(
-            'Không tìm thấy ddl_eod_full.csv. Đặt file tại projectPath hoặc cấu hình awsGlueConfigStudio.ddlCatalogPath.'
+            'Hãy cấu hình awsGlueConfigStudio.ddlCatalogPath trong Settings.'
         );
     }
 
-    const content = await fs.readFile(csvPath, 'utf8');
-    return parseDdlCsv(content);
+    try {
+        const content = await fs.readFile(ddlCatalogPath, 'utf8');
+        return parseDdlCsv(content);
+    } catch (error) {
+        throw new Error(
+            `Không thể đọc DDL Source Catalog tại "${ddlCatalogPath}": ${String(error)}`
+        );
+    }
 }
