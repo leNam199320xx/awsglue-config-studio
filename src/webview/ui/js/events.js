@@ -107,24 +107,6 @@ function normalizeTargetMappings(target) {
             item.columns.some(sourceColumn => sourceColumn.name === raw.source_column)
         );
 
-        // If the column is not present in any Source metadata, expose it
-        // under every Source so the user can explicitly choose the owner.
-        // Never infer a Source when multiple candidates are possible.
-        if (!sourceMatches.length && raw.source_column) {
-            state.sources.forEach(item => {
-                if (!item.columns.some(column => column.name === raw.source_column)) {
-                    item.columns.push({
-                        name: raw.source_column,
-                        dataType: '',
-                        selected: item.requiredColumn.includes(raw.source_column)
-                    });
-                }
-            });
-            sourceMatches = state.sources.filter(item =>
-                item.columns.some(sourceColumn => sourceColumn.name === raw.source_column)
-            );
-        }
-
         const source = sourceMatches.length === 1 ? sourceMatches[0] : undefined;
         state.targetMappings.push({
             id: crypto.randomUUID(),
