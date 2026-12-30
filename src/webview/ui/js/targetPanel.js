@@ -15,7 +15,7 @@ function syncRequiredColumns() {
 
 function renderColumn(column) {
     return `
-        <div class="target-column" data-column-id="${escapeHtml(column.id)}">
+        <div class="target-column" data-column-id="${escapeHtml(column.id)}" tabindex="0" role="button">
             <input type="checkbox" class="target-required" title="Required column" ${column.required ? 'checked' : ''}>
             <input type="text" class="target-column-name" value="${escapeHtml(column.name)}" placeholder="Column name">
             <input type="text" class="target-column-type" value="${escapeHtml(column.dataType || '')}" placeholder="Data type">
