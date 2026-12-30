@@ -179,22 +179,32 @@ function bindJobFields() {
 }
 
 function loadProject(payload = {}) {
-    const config = payload.config || payload.jobConfig || payload;
-    if (!config || typeof config !== 'object') {
-        dispatch('error', 'Cấu hình không hợp lệ.');
+    // Extension Host sends { command: 'loadProject', bundle: { configName, config, parameter } }.
+    // Also accept a raw config object for direct tests or future callers.
+    const bundle = payload.bundle && typeof payload.bundle === 'object'
+        ? payload.bundle
+        : payload;
+    const config = bundle.config || bundle.jobConfig ||
+        payload.config || payload.jobConfig ||
+        (payload.command ? null : payload);
+
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+        dispatch('error', 'Cấu hình JSON không hợp lệ hoặc không có dữ liệu config.');
         return;
     }
+
     state.rawConfig = structuredClone(config);
     state.job = normalizeJob(config);
     state.sources = (Array.isArray(config.source_infor) ? config.source_infor : [])
         .map(normalizeSource);
     state.target = normalizeTarget(config.target_infor || {});
-    state.parameter = payload.parameter || null;
+    state.parameter = bundle.parameter ?? payload.parameter ?? null;
     state.selection = { sourceId: null, sourceColumn: null, targetColumnId: null };
+
     normalizeSourceMappings(state.sources);
     normalizeTargetMappings(state.target);
     syncJobFields();
-    dispatch('configChanged');
+    dispatch('configChanged', { configName: bundle.configName || '' });
 }
 
 function handleMessage(message = {}) {
