@@ -70,6 +70,23 @@
             <span id="targetCount">0 Columns</span>
         </footer>
     </div>
+
+    <section id="jsonPreview" class="json-preview hidden" aria-hidden="true">
+        <div class="json-preview-dialog">
+            <header class="json-preview-header">
+                <div>
+                    <strong>JSON Preview</strong>
+                    <span id="jsonPreviewInfo">Current configuration</span>
+                </div>
+                <div class="json-preview-actions">
+                    <button id="btnCopyJson" type="button">Copy JSON</button>
+                    <button id="btnClosePreview" type="button">Close</button>
+                </div>
+            </header>
+            <pre id="jsonPreviewCode" class="json-preview-code" tabindex="0"><code></code></pre>
+        </div>
+    </section>
+
     <script nonce="{{NONCE}}" id="initial-state" type="application/json">{}</script>
     <script nonce="{{NONCE}}" type="module" src="{{APP_URI}}"></script>
 </body>
