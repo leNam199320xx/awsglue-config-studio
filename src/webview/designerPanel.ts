@@ -8,6 +8,7 @@ import { getProjectBundle } from '../services/projectCatalog';
 let currentPanel: vscode.WebviewPanel | undefined;
 let pendingConfigPath: string | undefined;
 let panelReady = false;
+let currentConfigPath: string | undefined;
 
 export function openDesigner(context: vscode.ExtensionContext, configPath?: string): void {
     if (currentPanel) {
@@ -37,7 +38,7 @@ export function openDesigner(context: vscode.ExtensionContext, configPath?: stri
     panel.webview.html = getWebviewHtml(panel.webview, uiRoot);
 
     panel.webview.onDidReceiveMessage(async message => {
-        await handleWebviewMessage(panel.webview, message);
+        await handleWebviewMessage(panel.webview, message, currentConfigPath);
         if (message.command === 'ready') {
             panelReady = true;
             if (pendingConfigPath) {
@@ -51,6 +52,7 @@ export function openDesigner(context: vscode.ExtensionContext, configPath?: stri
     panel.onDidDispose(() => {
         currentPanel = undefined;
         pendingConfigPath = undefined;
+        currentConfigPath = undefined;
         panelReady = false;
     }, undefined, context.subscriptions);
 }
@@ -58,6 +60,7 @@ export function openDesigner(context: vscode.ExtensionContext, configPath?: stri
 async function loadConfigIntoPanel(panel: vscode.WebviewPanel, configPath: string): Promise<void> {
     try {
         const bundle = await getProjectBundle(configPath);
+        currentConfigPath = configPath;
         await panel.webview.postMessage({ command: 'loadProject', bundle });
         vscode.window.showInformationMessage(`Đã nạp ${bundle.configName}`);
     } catch (error) {
