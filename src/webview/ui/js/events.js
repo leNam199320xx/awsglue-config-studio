@@ -1,10 +1,6 @@
-
 import { state } from './state.js';
-import { clearMappings } from './mapping.js';
-import { clearTargetMappings } from './targetMapping.js';
 
-const hasOwn = (obj, key) =>
-    Object.prototype.hasOwnProperty.call(obj, key);
+const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
 function dispatch(name, detail) {
     window.dispatchEvent(new CustomEvent(name, { detail }));
@@ -12,52 +8,23 @@ function dispatch(name, detail) {
 
 function splitColumns(value) {
     if (Array.isArray(value)) return value;
-
     if (typeof value !== 'string') return [];
-
-    return value
-        .split(',')
-        .map(item => item.trim())
-        .filter(Boolean);
-}
-
-function normalizeMapping(mapping = {}) {
-    return {
-        ...mapping,
-        sourceColumn: mapping.source_column || '',
-        targetColumn: mapping.target_column || '',
-        targetDataType: mapping.target_data_type || '',
-        expr: mapping.expr || '',
-        literal: hasOwn(mapping, 'literal')
-            ? mapping.literal
-            : undefined,
-        castFormat: mapping.castFormat || '',
-        raw: { ...mapping }
-    };
+    return value.split(',').map(item => item.trim()).filter(Boolean);
 }
 
 function normalizeSource(source = {}, index = 0) {
     const requiredColumns = splitColumns(source.required_column);
-
-    const mappings = Array.isArray(source.mappings)
-        ? source.mappings
-        : [];
-
-    const mappingColumns = mappings
-        .map(mapping => mapping.source_column)
-        .filter(Boolean);
-
-    const columnNames = [
-        ...new Set([...requiredColumns, ...mappingColumns])
-    ];
+    const mappings = Array.isArray(source.mappings) ? source.mappings : [];
+    const mappingColumns = mappings.map(item => item.source_column).filter(Boolean);
+    const columnNames = [...new Set([...requiredColumns, ...mappingColumns])];
 
     return {
         id: crypto.randomUUID(),
         ordinalPosition: Number(source.ordinalPosition) || index + 1,
         sourceType: source.source_type || '',
         sourceName: source.source_name || '',
-        schemaName: source.schemaName || '',
-        tableName: source.tableName || '',
+        sourceSchema: source.schemaName || '',
+        sourceTable: source.tableName || '',
         alias: source.alias || '',
         joinType: source.joinType || '',
         joinCondition: source.joinCondition || '',
@@ -66,33 +33,28 @@ function normalizeSource(source = {}, index = 0) {
         requiredColumn: requiredColumns,
         columns: columnNames.map(name => ({
             name,
-            dataType: ''
+            dataType: '',
+            selected: requiredColumns.includes(name)
         })),
-        sourceMappings: mappings
-            .filter(mapping =>
-                mapping.type === 'pivot' ||
-                !mapping.source_column ||
-                !mapping.target_column
-            )
-            .map(normalizeMapping),
+        sourceMappings: mappings.filter(mapping =>
+            mapping.type === 'pivot' || !mapping.source_column || !mapping.target_column
+        ).map(mapping => ({
+            ...mapping,
+            sourceColumn: mapping.source_column || '',
+            targetColumn: mapping.target_column || '',
+            targetDataType: mapping.target_data_type || '',
+            literal: hasOwn(mapping, 'literal') ? mapping.literal : undefined,
+            raw: { ...mapping }
+        })),
         raw: { ...source }
     };
 }
 
 function normalizeTarget(target = {}) {
     const requiredColumns = splitColumns(target.required_column);
-
-    const mappings = Array.isArray(target.mappings)
-        ? target.mappings
-        : [];
-
-    const mappingColumns = mappings
-        .map(mapping => mapping.target_column)
-        .filter(Boolean);
-
-    const columnNames = [
-        ...new Set([...requiredColumns, ...mappingColumns])
-    ];
+    const mappings = Array.isArray(target.mappings) ? target.mappings : [];
+    const mappingColumns = mappings.map(item => item.target_column).filter(Boolean);
+    const columnNames = [...new Set([...requiredColumns, ...mappingColumns])];
 
     return {
         targetType: target.target_type || '',
@@ -101,42 +63,33 @@ function normalizeTarget(target = {}) {
         s3Location: target.s3_location || '',
         removeDuplicate: target.remove_duplicate || '',
         requiredColumn: requiredColumns,
-        columns: columnNames.map(name => ({
-            id: crypto.randomUUID(),
-            name,
-            dataType: ''
-        })),
+        columns: columnNames.map(name => {
+            const mapping = mappings.find(item => item.target_column === name);
+            return {
+                id: crypto.randomUUID(),
+                name,
+                dataType: mapping?.target_data_type || '',
+                required: requiredColumns.includes(name)
+            };
+        }),
         raw: { ...target }
     };
 }
 
 function normalizeSourceMappings(sources) {
     state.mappings = [];
-
     sources.forEach(source => {
-        const mappings = Array.isArray(source.raw.mappings)
-            ? source.raw.mappings
-            : [];
-
-        mappings.forEach(raw => {
-            if (
-                raw.type === 'pivot' ||
-                !raw.source_column ||
-                !raw.target_column
-            ) {
-                return;
-            }
-
+        (Array.isArray(source.raw.mappings) ? source.raw.mappings : []).forEach(raw => {
+            if (raw.type === 'pivot' || !raw.source_column || !raw.target_column) return;
+            const target = state.target.columns.find(item => item.name === raw.target_column);
             state.mappings.push({
                 id: crypto.randomUUID(),
                 sourceId: source.id,
                 sourceColumn: raw.source_column,
-                targetColumnId: '',
+                targetColumnId: target?.id || '',
                 targetColumn: raw.target_column,
                 expr: raw.expr || '',
-                literal: hasOwn(raw, 'literal')
-                    ? raw.literal
-                    : undefined,
+                literal: hasOwn(raw, 'literal') ? raw.literal : undefined,
                 targetDataType: raw.target_data_type || '',
                 castFormat: raw.castFormat || '',
                 raw: { ...raw }
@@ -147,26 +100,17 @@ function normalizeSourceMappings(sources) {
 
 function normalizeTargetMappings(target) {
     state.targetMappings = [];
-
-    const mappings = Array.isArray(target.raw.mappings)
-        ? target.raw.mappings
-        : [];
-
-    mappings.forEach(raw => {
-        const column = state.target.columns.find(
-            item => item.name === raw.target_column
-        );
-
+    (Array.isArray(target.raw.mappings) ? target.raw.mappings : []).forEach(raw => {
         if (!raw.target_column) return;
-
+        const column = state.target.columns.find(item => item.name === raw.target_column);
+        const sourceMatches = state.sources.filter(item => item.requiredColumn.includes(raw.source_column));
+        const source = sourceMatches.length === 1 ? sourceMatches[0] : undefined;
         state.targetMappings.push({
             id: crypto.randomUUID(),
-            sourceId: '',
+            sourceId: source?.id || '',
             source_column: raw.source_column || '',
             expr: raw.expr || '',
-            literal: hasOwn(raw, 'literal')
-                ? raw.literal
-                : undefined,
+            literal: hasOwn(raw, 'literal') ? raw.literal : undefined,
             target_column: raw.target_column,
             target_data_type: raw.target_data_type || column?.dataType || '',
             castFormat: raw.castFormat || '',
@@ -193,26 +137,18 @@ function normalizeJob(config = {}) {
 }
 
 function syncJobFields() {
-    const job = state.job;
-
     const fields = {
-        jobName: job.jobName,
-        productCode: job.productCode,
-        businessType: job.businessType,
-        executionOrder: job.executionOrder,
-        jobActive: job.active
+        jobName: state.job.jobName,
+        productCode: state.job.productCode,
+        businessType: state.job.businessType,
+        executionOrder: state.job.executionOrder,
+        jobActive: state.job.active
     };
-
     Object.entries(fields).forEach(([id, value]) => {
         const element = document.getElementById(id);
-
         if (!element) return;
-
-        if (element.type === 'checkbox') {
-            element.checked = Boolean(value);
-        } else {
-            element.value = value ?? '';
-        }
+        if (element.type === 'checkbox') element.checked = Boolean(value);
+        else element.value = value ?? '';
     });
 }
 
@@ -223,28 +159,18 @@ function bindJobFields() {
         businessType: 'businessType',
         executionOrder: 'executionOrder'
     };
-
     Object.entries(bindings).forEach(([id, key]) => {
         const element = document.getElementById(id);
-
         if (!element || element.dataset.bound) return;
-
         element.dataset.bound = 'true';
-
         element.addEventListener('change', () => {
-            state.job[key] = key === 'executionOrder'
-                ? Number(element.value) || 1
-                : element.value;
-
+            state.job[key] = key === 'executionOrder' ? Number(element.value) || 1 : element.value;
             dispatch('jobChanged');
         });
     });
-
     const active = document.getElementById('jobActive');
-
     if (active && !active.dataset.bound) {
         active.dataset.bound = 'true';
-
         active.addEventListener('change', () => {
             state.job.active = active.checked;
             dispatch('jobChanged');
@@ -254,76 +180,38 @@ function bindJobFields() {
 
 function loadProject(payload = {}) {
     const config = payload.config || payload.jobConfig || payload;
-
     if (!config || typeof config !== 'object') {
         dispatch('error', 'Cấu hình không hợp lệ.');
         return;
     }
-
     state.rawConfig = structuredClone(config);
     state.job = normalizeJob(config);
-
-    state.sources = (Array.isArray(config.source_infor)
-        ? config.source_infor
-        : []
-    ).map(normalizeSource);
-
+    state.sources = (Array.isArray(config.source_infor) ? config.source_infor : [])
+        .map(normalizeSource);
     state.target = normalizeTarget(config.target_infor || {});
-
     state.parameter = payload.parameter || null;
-
-    state.selection = {
-        sourceId: null,
-        sourceColumn: null,
-        targetColumnId: null
-    };
-
+    state.selection = { sourceId: null, sourceColumn: null, targetColumnId: null };
     normalizeSourceMappings(state.sources);
     normalizeTargetMappings(state.target);
-
     syncJobFields();
-
     dispatch('configChanged');
 }
 
 function handleMessage(message = {}) {
     switch (message.command) {
-        case 'loadProject':
-            loadProject(message);
-            break;
-
-        case 'sourceCatalogLoaded':
-            dispatch('sourceCatalogReady', message.tables || []);
-            break;
-
-        case 'distCatalogLoaded':
-            dispatch('distCatalogReady', message.files || []);
-            break;
-
-        case 'configFilesLoaded':
-            dispatch('configFilesReady', message.files || []);
-            break;
-
-        case 'error':
-            dispatch('appError', message.message || 'Đã xảy ra lỗi.');
-            break;
+        case 'loadProject': loadProject(message); break;
+        case 'sourceCatalogLoaded': dispatch('sourceCatalogReady', message.tables || []); break;
+        case 'distCatalogLoaded': dispatch('distCatalogReady', message.files || []); break;
+        case 'configFilesLoaded': dispatch('configFilesReady', message.files || []); break;
+        case 'error': dispatch('appError', message.message || 'Đã xảy ra lỗi.'); break;
     }
 }
 
 function initialize() {
     bindJobFields();
-
-    window.addEventListener('message', event => {
-        handleMessage(event.data);
-    });
+    window.addEventListener('message', event => handleMessage(event.data));
 }
 
 initialize();
 
-export {
-    loadProject,
-    normalizeSource,
-    normalizeTarget,
-    normalizeJob,
-    syncJobFields
-};
+export { loadProject, normalizeSource, normalizeTarget, normalizeJob, syncJobFields };
