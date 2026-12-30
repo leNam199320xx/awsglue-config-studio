@@ -474,7 +474,13 @@ export function refreshSourceCatalog() {
         const table = getCatalogTable(source);
         source.catalogLoaded = true;
         source.catalogTableFound = Boolean(table);
-        if (!table) return;
+        if (!table) {
+            source.columns = (source.columns || []).map(column => ({
+                ...column,
+                catalogMissing: true
+            }));
+            return;
+        }
 
         const required = new Set(source.requiredColumn || []);
         const mapped = getReferencedSourceColumns(source.id, source);
