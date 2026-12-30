@@ -12,7 +12,9 @@ export function validateEditorState(editorState = state) {
 
     const hasSourceColumn = (source, columnName) =>
         Array.isArray(source?.columns) &&
-        source.columns.some(column => column.name === columnName);
+        source.columns.some(column =>
+            column.name === columnName && !column.catalogMissing
+        );
 
     // The DDL catalog is authoritative only after it has loaded.
     // A missing table must not be treated as valid merely because JSON
