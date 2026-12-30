@@ -1,4 +1,51 @@
 
+import { state } from './state.js';
+
+export function validateEditorState(editorState = state) {
+    const errors = [];
+    const sources = Array.isArray(editorState.sources)
+        ? editorState.sources
+        : [];
+
+    (editorState.targetMappings || []).forEach((mapping, index) => {
+        const label = `Target Mapping ${index + 1}`;
+        const sourceColumn = String(mapping.source_column || '').trim();
+        const isLiteral = mapping.literal !== undefined;
+        const isExpression = Boolean(String(mapping.expr || '').trim());
+
+        // Expression and literal mappings do not require a Source owner.
+        if (isLiteral || isExpression || !sourceColumn) return;
+
+        if (!mapping.sourceId) {
+            errors.push(
+                `${label}: Chưa xác định Source cho cột "${sourceColumn}". ` +
+                'Hãy chọn Target Column, mở Logic và chọn đúng Source Column.'
+            );
+            return;
+        }
+
+        const source = sources.find(item => item.id === mapping.sourceId);
+        if (!source) {
+            errors.push(
+                `${label}: Source được tham chiếu không còn tồn tại.`
+            );
+            return;
+        }
+
+        const exists = (source.columns || []).some(column =>
+            column.name === sourceColumn
+        );
+
+        if (!exists) {
+            errors.push(
+                `${label}: Cột "${sourceColumn}" không tồn tại trong Source "${source.alias || source.sourceTable || 'không tên'}".`
+            );
+        }
+    });
+
+    return { valid: errors.length === 0, errors };
+}
+
 export function validateJobConfig(config) {
     const errors = [];
 
