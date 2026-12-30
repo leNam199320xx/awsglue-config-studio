@@ -10,9 +10,7 @@
 <body>
     <div id="app">
         <header class="app-header">
-            <div class="app-title">
-                <h1>AWS Glue Config Studio</h1>
-            </div>
+            <div class="app-title"><h1>AWS Glue Config Studio</h1></div>
             <div class="toolbar">
                 <button id="btnLoad">Load JSON</button>
                 <button id="btnPreview">JSON Preview</button>
@@ -21,26 +19,13 @@
         </header>
 
         <section class="job-toolbar">
-            <label>
-                Job Name
-                <input id="jobName" type="text">
-            </label>
-            <label>
-                Product Code
-                <input id="productCode" type="text">
-            </label>
-            <label>
-                Business Type
-                <input id="businessType" type="text">
-            </label>
-            <label>
-                Execution Order
-                <input id="executionOrder" type="number" min="1">
-            </label>
-            <label class="active-control">
-                <input id="jobActive" type="checkbox">
-                Active
-            </label>
+            <label>Job Name<input id="jobName" type="text"></label>
+            <label>Product Code<input id="productCode" type="text"></label>
+            <label>Business Type<input id="businessType" type="text"></label>
+            <label>Execution Order<input id="executionOrder" type="number"></label>
+            <label>Description<input id="jobDescription" type="text"></label>
+            <label>Expected Records<input id="expectedRecords" type="number"></label>
+            <label class="active-control"><input id="jobActive" type="checkbox"> Active</label>
         </section>
 
         <main class="designer-layout">
@@ -54,42 +39,21 @@
             </section>
 
             <section class="panel logic-panel">
-                <div class="panel-header">
-                    <h2>Logic Setup</h2>
-                </div>
+                <div class="panel-header"><h2>Logic Setup</h2></div>
                 <div id="logicPanel">
-                    <div class="logic-empty">
-                        Select a source table, source column or target column.
-                    </div>
+                    <div class="logic-empty">Select a source table, source column or target column.</div>
                 </div>
             </section>
 
             <section class="panel target-panel">
-                <div class="panel-header">
-                    <h2>Target</h2>
-                </div>
+                <div class="panel-header"><h2>Target</h2></div>
                 <div id="targetPanel">
                     <div class="target-settings">
-                        <label>
-                            Target Type
-                            <input id="targetType" type="text">
-                        </label>
-                        <label>
-                            Database
-                            <input id="targetDatabase" type="text">
-                        </label>
-                        <label>
-                            Table
-                            <input id="targetTable" type="text">
-                        </label>
-                        <label>
-                            S3 Location
-                            <input id="s3Location" type="text">
-                        </label>
-                        <label>
-                            Remove Duplicate
-                            <input id="removeDuplicate" type="text">
-                        </label>
+                        <label>Target Type<input id="targetType" type="text"></label>
+                        <label>Database<input id="targetDatabase" type="text"></label>
+                        <label>Table<input id="targetTable" type="text"></label>
+                        <label>S3 Location<input id="s3Location" type="text"></label>
+                        <label>Remove Duplicate<input id="removeDuplicate" type="text"></label>
                     </div>
                     <div class="target-columns-header">
                         <h3>Target Columns</h3>
@@ -105,7 +69,6 @@
             <span id="targetCount">0 Columns</span>
         </footer>
     </div>
-
     <script nonce="{{NONCE}}" id="initial-state" type="application/json">{}</script>
     <script nonce="{{NONCE}}" type="module" src="{{APP_URI}}"></script>
 </body>
