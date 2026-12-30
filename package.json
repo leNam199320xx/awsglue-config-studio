@@ -24,6 +24,11 @@
       {
         "command": "awsGlueConfigStudio.refreshConfigFiles",
         "title": "AWS Glue: Refresh Config List"
+      },
+      {
+        "command": "awsGlueConfigStudio.openSettings",
+        "title": "AWS Glue: Extension Settings",
+        "icon": "$(gear)"
       }
     ],
     "configuration": {
@@ -68,6 +73,11 @@
       "view/title": [
         {
           "command": "awsGlueConfigStudio.refreshConfigFiles",
+          "when": "view == awsGlueConfigStudio.configFiles",
+          "group": "navigation"
+        },
+        {
+          "command": "awsGlueConfigStudio.openSettings",
           "when": "view == awsGlueConfigStudio.configFiles",
           "group": "navigation"
         }
