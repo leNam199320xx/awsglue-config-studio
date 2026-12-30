@@ -50,12 +50,12 @@ function escapeHtml(value) {
 function highlightJson(json) {
     const escaped = escapeHtml(json);
     return escaped.replace(
-        /("(?:\\\\.|[^"\\\\])*"(?=\\s*:)|"(?:\\\\.|[^"\\\\])*")|\\b(true|false|null)\\b|-?\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b/g,
-        token => {
+        /"(?:\\.|[^"\\])*"|\\b(?:true|false|null)\\b|-?\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b/g,
+        (token, offset, source) => {
             let type = 'json-number';
             if (token.startsWith('"')) {
-                type = /:$/.test(token) ? 'json-key' : 'json-string';
-            } else if (/^(true|false)$/.test(token)) {
+                type = /^\\s*:/.test(source.slice(offset + token.length)) ? 'json-key' : 'json-string';
+            } else if (token === 'true' || token === 'false') {
                 type = 'json-boolean';
             } else if (token === 'null') {
                 type = 'json-null';
