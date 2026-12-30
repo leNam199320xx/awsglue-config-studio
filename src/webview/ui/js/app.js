@@ -1,0 +1,70 @@
+
+import { renderSources, setSourceCatalog } from './sourcePanel.js';
+import { renderLogic } from './logicPanel.js';
+import { renderTarget } from './targetPanel.js';
+import { buildJobConfig } from './jsonExporter.js';
+import { validateJobConfig } from './configValidator.js';
+
+import './events.js';
+
+const vscode = acquireVsCodeApi();
+
+function render() {
+    renderSources();
+    renderLogic();
+    renderTarget();
+}
+
+function sendConfig(command) {
+    const config = buildJobConfig();
+    const result = validateJobConfig(config);
+
+    if (!result.valid) {
+        alert(result.errors.join('\n'));
+        return;
+    }
+
+    vscode.postMessage({ command, config });
+}
+
+function bindToolbar() {
+    document.getElementById('btnLoad')?.addEventListener('click', () => {
+        vscode.postMessage({ command: 'loadConfig' });
+    });
+
+    document.getElementById('btnPreview')?.addEventListener('click', () => {
+        sendConfig('previewConfig');
+    });
+
+    document.getElementById('btnExport')?.addEventListener('click', () => {
+        sendConfig('exportConfig');
+    });
+}
+
+function bindEvents() {
+    window.addEventListener('selectionChanged', renderLogic);
+    window.addEventListener('sourcesChanged', render);
+    window.addEventListener('configChanged', render);
+    window.addEventListener('mappingsChanged', render);
+
+    window.addEventListener('sourceCatalogReady', event => {
+        setSourceCatalog(event.detail);
+    });
+
+    window.addEventListener('distCatalogReady', event => {
+        window.dispatchEvent(new CustomEvent(
+            'distCatalogChanged',
+            { detail: event.detail }
+        ));
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    bindToolbar();
+    bindEvents();
+    render();
+
+    vscode.postMessage({ command: 'getSourceCatalog' });
+    vscode.postMessage({ command: 'getDistCatalog' });
+    vscode.postMessage({ command: 'ready' });
+});

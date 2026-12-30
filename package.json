@@ -1,0 +1,61 @@
+
+{
+  "name": "aws-glue-config-studio",
+  "displayName": "AWS Glue Config Studio",
+  "description": "Visual editor for AWS Glue ETL job configuration",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [
+    "onCommand:awsGlueConfigStudio.openDesigner"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "awsGlueConfigStudio.openDesigner",
+        "title": "AWS Glue: Open Config Studio"
+      }
+    ],
+
+    "configuration": {
+      "title": "AWS Glue Config Studio",
+      "properties": {
+       "awsGlueConfigStudio.projectPath": {
+          "type": "string",
+          "default": "",
+          "description": "Đường dẫn repository awsglue-data-processing"
+        },
+        "awsGlueConfigStudio.configFolder": {
+            "type": "string",
+            "default": "build/job-config",
+            "description": "Thư mục chứa Job Config JSON"
+        },
+        "awsGlueConfigStudio.distPath": {
+            "type": "string",
+            "default": "",
+            "description": "Đường dẫn repository chứa mã xử lý đích"
+        },
+        "awsGlueConfigStudio.parameterFolder": {
+            "type": "string",
+            "default": "build/job-etl-parameter",
+            "description": "Thư mục chứa ETL Parameter JSON"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "build": "tsc --noEmit && node esbuild.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}
