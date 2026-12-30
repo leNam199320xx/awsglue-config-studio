@@ -6,6 +6,7 @@ export function getProjectPaths() {
 
     const projectPath = config.get<string>('projectPath', '').trim();
     const distPath = config.get<string>('distPath', '').trim();
+    const configuredDdlPath = config.get<string>('ddlCatalogPath', '').trim();
 
     const configFolder = config.get<string>(
         'configFolder', 'build/job-config'
@@ -18,6 +19,11 @@ export function getProjectPaths() {
     return {
         projectPath,
         distPath,
+        ddlCatalogPath: configuredDdlPath
+            ? path.isAbsolute(configuredDdlPath)
+                ? configuredDdlPath
+                : path.join(projectPath, configuredDdlPath)
+            : '',
         configPath: projectPath ? path.join(projectPath, configFolder) : '',
         parameterPath: projectPath ? path.join(projectPath, parameterFolder) : ''
     };

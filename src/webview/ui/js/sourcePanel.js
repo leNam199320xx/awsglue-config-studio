@@ -27,7 +27,6 @@ function createId() {
 
 function getCatalogTable(source) {
     return sourceCatalog.find(item =>
-        item.sourceType === source.sourceType &&
         item.sourceName === source.sourceName &&
         item.schemaName === source.sourceSchema &&
         item.tableName === source.sourceTable
@@ -225,7 +224,7 @@ function bindSourceEvents(container) {
                 // Xóa mapping của bảng cũ trước khi thay bảng.
                 removeSourceMappings(source.id);
 
-                source.sourceType = table.sourceType;
+                // source_type belongs to the job config, not the DDL catalog.
                 source.sourceName = table.sourceName;
                 source.sourceSchema = table.schemaName;
                 source.sourceTable = table.tableName;
@@ -237,6 +236,21 @@ function bindSourceEvents(container) {
                     dataType: typeof column === 'string'
                         ? ''
                         : column.dataType || '',
+                    ordinalPosition: typeof column === 'string'
+                        ? 0
+                        : column.ordinalPosition || 0,
+                    nullable: typeof column === 'string'
+                        ? undefined
+                        : column.nullable,
+                    characterMaximumLength: typeof column === 'string'
+                        ? null
+                        : column.characterMaximumLength ?? null,
+                    numericPrecision: typeof column === 'string'
+                        ? null
+                        : column.numericPrecision ?? null,
+                    numericScale: typeof column === 'string'
+                        ? null
+                        : column.numericScale ?? null,
                     selected: false
                 }));
 
@@ -417,6 +431,45 @@ function updateSourceCount() {
 
 export function setSourceCatalog(tables = []) {
     sourceCatalog = Array.isArray(tables) ? tables : [];
+
+    // Hydrate loaded Sources from the complete DDL catalog.
+    state.sources.forEach(source => {
+        const table = getCatalogTable(source);
+        if (!table) return;
+
+        const required = new Set(source.requiredColumn || []);
+        const mapped = new Set([
+            ...state.mappings
+                .filter(mapping => mapping.sourceId === source.id)
+                .map(mapping => mapping.sourceColumn),
+            ...state.targetMappings
+                .filter(mapping => mapping.sourceId === source.id)
+                .map(mapping => mapping.source_column)
+        ].filter(Boolean));
+
+        const columns = (table.columns || []).map(column => ({
+            ...column,
+            selected: required.has(column.name)
+        }));
+        const known = new Set(columns.map(column => column.name));
+
+        [...required, ...mapped].forEach(name => {
+            if (!known.has(name)) {
+                columns.push({
+                    name,
+                    dataType: '',
+                    ordinalPosition: columns.length + 1,
+                    nullable: undefined,
+                    characterMaximumLength: null,
+                    numericPrecision: null,
+                    numericScale: null,
+                    selected: required.has(name)
+                });
+            }
+        });
+
+        source.columns = columns;
+    });
 
     renderSources();
 }
