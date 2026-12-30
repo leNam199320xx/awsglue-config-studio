@@ -57,7 +57,7 @@
       }
     },
     "views": {
-      "explorer": [
+      "awsGlueConfigStudio": [
         {
           "id": "awsGlueConfigStudio.configFiles",
           "name": "Job Configs"
@@ -70,6 +70,15 @@
           "command": "awsGlueConfigStudio.refreshConfigFiles",
           "when": "view == awsGlueConfigStudio.configFiles",
           "group": "navigation"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "awsGlueConfigStudio",
+          "title": "AWS Glue Config Studio",
+          "icon": "resources/aws-glue.svg"
         }
       ]
     }
