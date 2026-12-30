@@ -22,6 +22,13 @@ function sendConfig(command) {
         alert(result.errors.join('\n'));
         return;
     }
+
+    const editorResult = validateEditorState(state);
+    if (!editorResult.valid) {
+        alert(editorResult.errors.join('\n'));
+        return;
+    }
+
     vscode.postMessage({ command, config });
 }
 
