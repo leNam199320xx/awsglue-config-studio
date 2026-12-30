@@ -1,30 +1,31 @@
 import * as vscode from 'vscode';
-import * as path from 'path';
 
-export function getProjectPaths() {
+export interface ProjectPaths {
+    configPath: string;
+    parameterPath: string;
+    ddlCatalogPath: string;
+    sourceTableConfigPath: string;
+}
+
+export function getProjectPaths(): ProjectPaths {
     const config = vscode.workspace.getConfiguration('awsGlueConfigStudio');
 
-    const projectPath = config.get<string>('projectPath', '').trim();
-    const distPath = config.get<string>('distPath', '').trim();
-    const configuredDdlPath = config.get<string>('ddlCatalogPath', '').trim();
-
-    const configFolder = config.get<string>(
-        'configFolder', 'build/job-config'
-    );
-
-    const parameterFolder = config.get<string>(
-        'parameterFolder', 'build/job-etl-parameter'
-    );
-
     return {
-        projectPath,
-        distPath,
-        ddlCatalogPath: configuredDdlPath
-            ? path.isAbsolute(configuredDdlPath)
-                ? configuredDdlPath
-                : path.join(projectPath, configuredDdlPath)
-            : '',
-        configPath: projectPath ? path.join(projectPath, configFolder) : '',
-        parameterPath: projectPath ? path.join(projectPath, parameterFolder) : ''
+        configPath: config.get<string>(
+            'configFolder',
+            'G:\\vpbank\\GlueETL\\awsglue-reconciles\\build\\job-config'
+        ).trim(),
+        parameterPath: config.get<string>(
+            'parameterFolder',
+            'G:\\vpbank\\GlueETL\\awsglue-reconciles\\build\\job-etl-parameter'
+        ).trim(),
+        ddlCatalogPath: config.get<string>(
+            'ddlCatalogPath',
+            'G:\\vpbank\\GlueETL\\ddl_eod_full.csv'
+        ).trim(),
+        sourceTableConfigPath: config.get<string>(
+            'sourceTableConfigFolder',
+            'G:\\vpbank\\GlueETL\\awsglue-data-processing\\build\\job-config-source-table'
+        ).trim()
     };
 }
