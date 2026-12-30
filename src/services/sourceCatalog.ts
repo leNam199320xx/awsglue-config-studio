@@ -8,30 +8,6 @@ export interface ConfigFileInfo {
     productCode: string;
 }
 
-export async function getParameterFiles(): Promise<ConfigFileInfo[]> {
-    const { parameterPath } = getProjectPaths();
-
-    if (!parameterPath) {
-        throw new Error('Chưa cấu hình awsGlueConfigStudio.parameterFolder.');
-    }
-
-    const entries = await fs.readdir(parameterPath, {
-        withFileTypes: true
-    });
-
-    return entries
-        .filter(entry =>
-            entry.isFile() &&
-            entry.name.toLowerCase().endsWith('.json')
-        )
-        .map(entry => ({
-            name: entry.name,
-            filePath: path.join(parameterPath, entry.name),
-            productCode: path.parse(entry.name).name
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-}
-
 export async function getConfigFiles(): Promise<ConfigFileInfo[]> {
     const { configPath } = getProjectPaths();
 
