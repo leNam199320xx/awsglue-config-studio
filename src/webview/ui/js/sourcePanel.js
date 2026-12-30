@@ -51,6 +51,31 @@ function getReferencedSourceColumns(sourceId, source) {
         typeof name === 'string' && name.trim()
     ));
 }
+function buildCatalogColumns(table, selectedNames = []) {
+    const columns = (table.columns || []).map(column => ({
+        ...column,
+        catalogMissing: false,
+        selected: selectedNames.includes(column.name)
+    }));
+    const known = new Set(columns.map(column => column.name));
+
+    selectedNames.forEach(name => {
+        if (known.has(name)) return;
+        columns.push({
+            name,
+            dataType: '',
+            ordinalPosition: columns.length + 1,
+            nullable: undefined,
+            characterMaximumLength: null,
+            numericPrecision: null,
+            numericScale: null,
+            catalogMissing: true,
+            selected: true
+        });
+    });
+
+    return columns;
+}
 
 function renderCatalogOptions(source) {
     const selected = getCatalogTable(source);
@@ -96,9 +121,11 @@ function renderSourceColumns(source) {
 
                     <span>${escapeHtml(column.name)}</span>
 
-                    ${column.dataType
-                        ? `<small>${escapeHtml(column.dataType)}</small>`
-                        : ''}
+                    ${column.catalogMissing
+                        ? '<small class="source-column-warning">Not found in DDL Catalog</small>'
+                        : column.dataType
+                            ? `<small>${escapeHtml(column.dataType)}</small>`
+                            : ''}
                 </label>
             `).join('')}
         </div>
@@ -258,32 +285,10 @@ function bindSourceEvents(container) {
                 source.catalogTableFound = true;
                 source.requiredColumn = [...new Set([...required, ...referenced])];
 
-                source.columns = (table.columns || []).map(column => ({
-                    name: typeof column === 'string'
-                        ? column
-                        : column.name,
-                    dataType: typeof column === 'string'
-                        ? ''
-                        : column.dataType || '',
-                    ordinalPosition: typeof column === 'string'
-                        ? 0
-                        : column.ordinalPosition || 0,
-                    nullable: typeof column === 'string'
-                        ? undefined
-                        : column.nullable,
-                    characterMaximumLength: typeof column === 'string'
-                        ? null
-                        : column.characterMaximumLength ?? null,
-                    numericPrecision: typeof column === 'string'
-                        ? null
-                        : column.numericPrecision ?? null,
-                    numericScale: typeof column === 'string'
-                        ? null
-                        : column.numericScale ?? null,
-                    selected: source.requiredColumn.includes(
-                        typeof column === 'string' ? column : column.name
-                    )
-                }));
+                source.columns = buildCatalogColumns(
+                    table,
+                    source.requiredColumn
+                );
 
                 state.selection.sourceId = source.id;
                 state.selection.sourceColumn = null;
@@ -475,10 +480,10 @@ export function refreshSourceCatalog() {
         const selected = new Set([...required, ...mapped]);
 
         source.requiredColumn = [...selected];
-        source.columns = (table.columns || []).map(column => ({
-            ...column,
-            selected: selected.has(column.name)
-        }));
+        source.columns = buildCatalogColumns(
+            table,
+            [...selected]
+        );
     });
 
     renderSources();
