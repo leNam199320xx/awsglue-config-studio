@@ -24,7 +24,21 @@ export function activate(context: vscode.ExtensionContext): void {
         () => configFilesProvider.refresh()
     );
 
-    context.subscriptions.push(treeView, openCommand, openConfigCommand, refreshCommand);
+    const settingsCommand = vscode.commands.registerCommand(
+        'awsGlueConfigStudio.openSettings',
+        () => vscode.commands.executeCommand(
+            'workbench.action.openSettings',
+            '@ext:local.aws-glue-config-studio'
+        )
+    );
+
+    context.subscriptions.push(
+        treeView,
+        openCommand,
+        openConfigCommand,
+        refreshCommand,
+        settingsCommand
+    );
 }
 
 export function deactivate(): void { }
