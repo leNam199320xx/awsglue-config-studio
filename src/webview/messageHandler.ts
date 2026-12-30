@@ -1,11 +1,9 @@
-
 import * as vscode from 'vscode';
 
 import type { JobConfig } from '../models/jobConfig';
 
 import { loadProject } from '../commands/loadProject';
 import { loadSourceCatalog } from '../commands/loadSourceCatalog';
-import { loadDistCatalog } from '../commands/loadDistCatalog';
 import { getConfigFiles } from '../services/sourceCatalog';
 import { exportConfigFile, saveConfigFile } from '../commands/exportConfig';
 
@@ -23,7 +21,6 @@ export async function handleWebviewMessage(
         switch (message.command) {
             case 'ready':
                 await loadSourceCatalog(webview);
-                await loadDistCatalog(webview);
                 break;
 
             case 'loadConfig':
@@ -42,10 +39,6 @@ export async function handleWebviewMessage(
 
             case 'getSourceCatalog':
                 await loadSourceCatalog(webview);
-                break;
-
-            case 'getDistCatalog':
-                await loadDistCatalog(webview);
                 break;
 
             case 'previewConfig':
