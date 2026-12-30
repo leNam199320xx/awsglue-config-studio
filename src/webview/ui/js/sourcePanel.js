@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { removeSourceMappings } from './mapping.js';
 
 let sourceCatalog = [];
+let sourceCatalogLoaded = false;
 
 const $ = selector => document.querySelector(selector);
 
@@ -253,6 +254,8 @@ function bindSourceEvents(container) {
                 source.sourceName = table.sourceName;
                 source.sourceSchema = table.schemaName;
                 source.sourceTable = table.tableName;
+                source.catalogLoaded = true;
+                source.catalogTableFound = true;
                 source.requiredColumn = [...new Set([...required, ...referenced])];
 
                 source.columns = (table.columns || []).map(column => ({
@@ -421,6 +424,8 @@ function addSource() {
         sourceName: '',
         sourceSchema: '',
         sourceTable: '',
+        catalogLoaded: sourceCatalogLoaded,
+        catalogTableFound: false,
         alias: '',
 
         requiredColumn: [],
@@ -455,29 +460,34 @@ function updateSourceCount() {
     }
 }
 
-export function setSourceCatalog(tables = []) {
-    sourceCatalog = Array.isArray(tables) ? tables : [];
+export function refreshSourceCatalog() {
+    if (!sourceCatalogLoaded) return;
 
-    // Hydrate loaded Sources from the complete DDL catalog.
+    // Apply catalog metadata even when the project config was loaded later.
     state.sources.forEach(source => {
         const table = getCatalogTable(source);
+        source.catalogLoaded = true;
+        source.catalogTableFound = Boolean(table);
         if (!table) return;
 
         const required = new Set(source.requiredColumn || []);
         const mapped = getReferencedSourceColumns(source.id, source);
         const selected = new Set([...required, ...mapped]);
 
-        // Any mapped column must also be extracted from the source.
         source.requiredColumn = [...selected];
-
-        const columns = (table.columns || []).map(column => ({
+        source.columns = (table.columns || []).map(column => ({
             ...column,
             selected: selected.has(column.name)
         }));
-        source.columns = columns;
     });
 
     renderSources();
+}
+
+export function setSourceCatalog(tables = []) {
+    sourceCatalog = Array.isArray(tables) ? tables : [];
+    sourceCatalogLoaded = true;
+    refreshSourceCatalog();
 }
 
 export function renderSources() {
