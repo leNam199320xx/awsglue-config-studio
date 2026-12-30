@@ -41,6 +41,7 @@ function bindEvents() {
     window.addEventListener('sourcesChanged', render);
     window.addEventListener('configChanged', render);
     window.addEventListener('mappingsChanged', render);
+    window.addEventListener('targetChanged', render);
 
     window.addEventListener('sourceCatalogReady', event => {
         setSourceCatalog(event.detail);

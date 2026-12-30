@@ -15,7 +15,7 @@ function syncRequiredColumns() {
 
 function renderColumn(column) {
     return `
-        <div class="target-column" data-column-id="${escapeHtml(column.id)}">
+        <div class="target-column" data-column-id="${escapeHtml(column.id)}" tabindex="0" role="button">
             <input type="checkbox" class="target-required" title="Required column" ${column.required ? 'checked' : ''}>
             <input type="text" class="target-column-name" value="${escapeHtml(column.name)}" placeholder="Column name">
             <input type="text" class="target-column-type" value="${escapeHtml(column.dataType || '')}" placeholder="Data type">
@@ -49,6 +49,22 @@ function bindColumns(container) {
         const id = element.dataset.columnId;
         const column = state.target.columns.find(item => item.id === id);
         if (!column) return;
+
+        const selectColumn = () => {
+            state.selection.targetColumnId = column.id;
+            state.selection.sourceId = null;
+            state.selection.sourceColumn = null;
+            window.dispatchEvent(new Event('selectionChanged'));
+        };
+        element.addEventListener('click', event => {
+            if (event.target.closest('button')) return;
+            selectColumn();
+        });
+        element.addEventListener('keydown', event => {
+            if (event.target !== element || !['Enter', ' '].includes(event.key)) return;
+            event.preventDefault();
+            selectColumn();
+        });
 
         const required = element.querySelector('.target-required');
         const nameInput = element.querySelector('.target-column-name');
